@@ -82,8 +82,8 @@ const CONFIG = {
         },
         {
             category: "GPU",
-            name: "Asus Dual GeForce RTX 4060 Ti 8GB",
-            image: "assets/specs/rtx-4060-ti.webp"
+            name: "Asus Dual GeForce RTX 4060 8GB",
+            image: "assets/specs/rtx-4060.webp"
         },
         {
             category: "RAM",
