@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AUURUUM · Setup</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>auuruum | Setup</title>
     <meta name="description" content="AUURUUM's gaming setup, PC specs, live CS2 / Faceit / Valorant / Deadlock ranks, sensitivity and crosshair settings.">
-    <meta name="theme-color" content="#2d3436">
+    <meta name="theme-color" content="#0a0a0a">
     <link rel="canonical" href="https://auuruum.dev/setup/">
     <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -22,48 +22,150 @@
     <meta name="twitter:title" content="AUURUUM — Gaming Setup &amp; Ranks">
     <meta name="twitter:description" content="Gear, PC specs, live ranks, sensitivity and crosshair codes for CS2, Valorant and Deadlock.">
     <meta name="twitter:image" content="https://auuruum.dev/setup/assets/profile.png">
-    <!-- Font Awesome for icons -->
+    <script>
+        // Decide before the first paint so returning visitors never see the loader flash.
+        try {
+            const key = 'auuruum-setup-intro-seen';
+            if (sessionStorage.getItem(key) === '1') {
+                document.documentElement.classList.add('intro-seen');
+            } else {
+                sessionStorage.setItem(key, '1');
+            }
+        } catch { /* the loader also works without storage */ }
+    </script>
+    <link rel="preload" as="image" href="assets/cosmos-poster.webp" fetchpriority="high">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <!-- External CSS -->
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <div class="profile-card">
-            <img id="profileImage" class="profile-image" src="assets/profile.png" alt="Profile" width="180" height="180" fetchpriority="high" decoding="async">
-            <h1 id="username" class="username">AUURUUM</h1>
-            <div class="location">
-                <img id="profileFlag" class="profile-flag" src="assets/flags/lithuania.svg" alt="Lithuania flag">
-                <span id="location">Lithuania</span>
-            </div>
-            <div class="social-links" id="socialLinks"></div>
-        </div>
-
-        <div class="content-section">
-            <div class="section-header">🎮 GAMING SETUP</div>
-            <div class="gear-grid" id="gearGrid"></div>
-
-            <div class="section-header">💻 PC SPECS</div>
-            <div class="specs-grid" id="specsGrid"></div>
-
-            <div class="ranks-section">
-                <div class="section-header">🏆 RANKS</div>
-                <div class="ranks-grid" id="ranksGrid"></div>
-            </div>
-
-            <div class="games-section">
-                <div class="section-header">⚙️ GAME SETTINGS</div>
-                <div class="game-tabs" id="gameTabs"></div>
-                <div id="gameSettingsContainer"></div>
-            </div>
-        </div>
+    <div class="loader" id="loader" aria-hidden="true">
+        <span class="loader-label">Setup</span>
+        <div class="loader-word" id="loaderWord">Aim</div>
+        <div class="loader-count" id="loaderCount">000</div>
+        <div class="loader-bar"><span id="loaderProgress"></span></div>
     </div>
 
-    <!-- Configuration -->
+    <header class="site-header" id="siteHeader">
+        <nav class="nav-pill" aria-label="Main navigation">
+            <a class="brand-mark" href="#top" aria-label="Back to top"><span>au</span></a>
+            <span class="nav-divider"></span>
+            <a href="#gear">Gear</a>
+            <a href="#pc">PC</a>
+            <a href="#ranks">Ranks</a>
+            <a href="#settings">Settings</a>
+            <span class="nav-divider"></span>
+            <a class="nav-cta" id="portfolioLink" href="https://auuruum.me/" target="_blank" rel="noopener noreferrer">Portfolio <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+        </nav>
+    </header>
+
+    <main id="top">
+        <section class="hero" aria-label="Setup hero">
+            <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="assets/cosmos-poster.webp" src="assets/cosmos.mp4"></video>
+            <div class="hero-overlay"></div>
+            <div class="hero-fade"></div>
+
+            <div class="hero-content">
+                <div class="avatar reveal">
+                    <img id="profileImage" src="assets/profile.png" alt="" width="104" height="104" fetchpriority="high">
+                    <span class="avatar-status" title="Online"></span>
+                </div>
+                <p class="eyebrow reveal">Loadout '26</p>
+                <h1 class="name-reveal" id="username">auuruum</h1>
+                <p class="role-line reveal">
+                    A <span id="roleWord">fragger</span> from
+                    <img id="profileFlag" class="flag" src="assets/flags/lithuania.svg" alt=""> <b id="location">Lithuania</b>
+                </p>
+                <p class="hero-text reveal">
+                    The gear on my desk, the PC under it, live ranks and every setting I play with —
+                    copy them and go.
+                </p>
+                <div class="hero-actions reveal" id="socialLinks"></div>
+            </div>
+
+            <div class="scroll-cue" aria-hidden="true">
+                <span>Scroll</span>
+                <i></i>
+            </div>
+        </section>
+
+        <section class="section intro">
+            <p id="introLine">Everything below is what I actually play with — gear, specs, ranks and settings, pulled live where it can be.</p>
+        </section>
+
+        <!-- GEAR -->
+        <section class="section" id="gear">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Gaming setup · <span id="gearCount"></span></p>
+                    <h2>On the <em>desk</em></h2>
+                </div>
+                <p class="section-note">Click any card to open the product page.</p>
+            </div>
+            <div class="bento-grid" id="gearGrid"></div>
+        </section>
+
+        <!-- PC -->
+        <section class="section section--line" id="pc">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">PC specs</p>
+                    <h2>Under the <em>hood</em></h2>
+                </div>
+            </div>
+            <div class="bento-grid" id="specsGrid"></div>
+        </section>
+
+        <!-- RANKS -->
+        <section class="section section--line" id="ranks">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow"><span class="live-dot"></span> Live ranks</p>
+                    <h2>Where I <em>stand</em></h2>
+                </div>
+                <p class="section-note">Pulled from Leetify, the Deadlock API and my own Valorant proxy every time the page opens.</p>
+            </div>
+            <div class="bento-grid" id="ranksGrid"></div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="section section--line" id="settings">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Game settings</p>
+                    <h2>Copy my <em>settings</em></h2>
+                </div>
+                <div class="game-tabs" id="gameTabs" role="tablist" aria-label="Games"></div>
+            </div>
+            <div id="gameSettingsContainer"></div>
+        </section>
+
+        <!-- CONTACT -->
+        <section class="section contact" id="contact">
+            <video class="footer-video" autoplay muted loop playsinline preload="none" poster="assets/cosmos-poster.webp" src="assets/cosmos.mp4"></video>
+            <div class="marquee" aria-hidden="true">
+                <span>GG WP - SEE YOU IN GAME - GG WP - SEE YOU IN GAME - </span>
+            </div>
+            <div class="contact-inner">
+                <p class="eyebrow">Find me</p>
+                <h2>See you <em>in game.</em></h2>
+                <p class="contact-note">Streams, clips and the rest of what I build.</p>
+                <div class="contact-actions" id="contactLinks"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>Made by auuruum · <span id="year"></span></span>
+        <a href="#top">Back to top</a>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <script src="config.js"></script>
-    <!-- External JavaScript -->
     <script src="script.js"></script>
 </body>
 </html>
