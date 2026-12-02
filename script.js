@@ -1,17 +1,8 @@
-// AUURUUM · Setup — renders everything from CONFIG (config.js)
-// Animations use Motion (https://motion.dev). If the CDN fails, the site still works without them.
+// auuruum · setup — renders everything from CONFIG (config.js)
+// Aurum design language (shared with the portfolio). No animation library needed.
 
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-let Motion = null;
-if (!REDUCED_MOTION) {
-    try {
-        Motion = await import('https://cdn.jsdelivr.net/npm/motion@12.43.0/+esm');
-        document.documentElement.classList.add('js');
-    } catch (error) {
-        console.warn('Motion failed to load, animations disabled', error);
-    }
-}
+const FINE_POINTER = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 const DEADLOCK_RANK_NAMES = [
     'Obscurus', 'Initiate', 'Seeker', 'Acolyte', 'Sentinel', 'Mystic',
@@ -27,9 +18,17 @@ const BRAND_COLORS = {
     github: '#ffffff'
 };
 
-// ---------- DOM helpers (text only, never innerHTML) ----------
+const RANK_COLORS = {
+    cs2: '#e8b65a',
+    faceit: '#ff5500',
+    valorant: '#ff4655',
+    deadlock: '#c9a77c'
+};
 
-// el('div', { className: 'x', text: 'hi', id: 'y' }, [child, 'text', null])
+const ARROW_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+
+// ---------- DOM helpers (text only, never innerHTML for config data) ----------
+
 function el(tag, props = {}, children = []) {
     const node = document.createElement(tag);
     Object.entries(props).forEach(([key, value]) => {
@@ -46,7 +45,13 @@ function el(tag, props = {}, children = []) {
     return node;
 }
 
-// "fa-solid fa-question" is an icon class; URLs and paths like "assets/x.png" are images
+// Static, trusted SVG markup only (our own arrow icon)
+function arrowIcon() {
+    const t = document.createElement('template');
+    t.innerHTML = ARROW_SVG;
+    return t.content.firstChild;
+}
+
 function isImageSource(value) {
     return /^(https?:|data:|\/|\.)/i.test(value) || value.includes('/') ||
         /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i.test(value);
@@ -59,17 +64,11 @@ function media(source, alt, className) {
     return el('i', { className: `${source} ${className || ''}`.trim(), 'aria-hidden': 'true' });
 }
 
-// A real link when there is a URL, a plain div otherwise
-function card(url, props, children) {
-    if (!url) return el('div', props, children);
-    return el('a', { ...props, href: url, target: '_blank', rel: 'noopener noreferrer' }, [
-        ...children,
-        el('span', { className: 'card-arrow', 'aria-hidden': 'true' }, [el('i', { className: 'fa-solid fa-arrow-right' })])
-    ]);
+function linkProps(url, props) {
+    return url ? { ...props, href: url, target: '_blank', rel: 'noopener noreferrer' } : props;
 }
 
 function camelToTitle(key) {
-    // "fidelityFXSuperResolution" -> "Fidelity FX Super Resolution"
     return key
         .replace(/([a-z\d])([A-Z])/g, '$1 $2')
         .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
@@ -77,8 +76,8 @@ function camelToTitle(key) {
 }
 
 function formatValue(value) {
-    if (value === true) return 'Yes';
-    if (value === false) return 'No';
+    if (value === true) return 'On';
+    if (value === false) return 'Off';
     return value;
 }
 
@@ -87,34 +86,57 @@ function brandOf(social) {
     return Object.keys(BRAND_COLORS).find(brand => text.includes(brand));
 }
 
+function pad2(n) {
+    return String(n).padStart(2, '0');
+}
+
+function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}
+
 // ---------- Profile & hero ----------
 
 function renderProfile() {
     const { profile, socials } = CONFIG;
-    document.getElementById('navName').textContent = profile.username;
+    const lower = profile.username.toLowerCase();
+    document.getElementById('navName').textContent = lower;
+    document.getElementById('avatarName').textContent = lower;
     document.getElementById('location').textContent = profile.location;
     document.getElementById('profileImage').src = profile.image;
     if (profile.flagImage) document.getElementById('profileFlag').src = profile.flagImage;
 
-    // Split title into letters so they can animate individually
-    const title = document.getElementById('username');
-    title.setAttribute('aria-label', profile.username);
-    title.replaceChildren(...[...profile.username].map(ch =>
-        el('span', { className: 'char', 'aria-hidden': 'true', text: ch })
-    ));
+    const website = socials.find(s => /website|portfolio/i.test(s.name));
+    if (website) document.getElementById('portfolioLink').href = website.url;
 
-    const socialLinks = document.getElementById('socialLinks');
-    socials.forEach(social => {
+    const heroLinks = document.getElementById('socialLinks');
+    const outroLinks = document.getElementById('outroLinks');
+    socials.forEach((social, index) => {
         const brand = brandOf(social);
-        socialLinks.append(el('a', {
-            className: 'social',
-            href: social.url,
-            target: '_blank',
-            rel: 'noopener noreferrer',
+        const style = brand ? `--brand:${BRAND_COLORS[brand]}` : null;
+
+        heroLinks.append(el('a', linkProps(social.url, {
+            className: 'social magnetic',
             'aria-label': social.name,
-            style: brand ? `--brand:${BRAND_COLORS[brand]}` : null
-        }, [media(social.icon, '', ''), el('span', { text: social.name })]));
+            style
+        }), [media(social.icon, '', ''), el('span', { text: social.name })]));
+
+        outroLinks.append(el('li', {}, [
+            el('a', linkProps(social.url, { className: 'outro-row', style, 'data-cursor': 'Open' }), [
+                el('span', { className: 'or-icon' }, [media(social.icon, '', '')]),
+                el('span', { className: 'or-name', text: social.name }),
+                el('span', { className: 'or-host mono', text: hostOf(social.url) }),
+                el('span', { className: 'or-arrow', 'aria-hidden': 'true', text: '↗' })
+            ])
+        ]));
     });
+
+    // DPI line from the first game that has DPI + eDPI
+    const game = CONFIG.games.find(g => g.settings.some(s => s.label === 'DPI'));
+    if (game) {
+        const dpi = game.settings.find(s => s.label === 'DPI')?.value;
+        const edpi = game.settings.find(s => s.label === 'eDPI')?.value;
+        document.getElementById('heroDpi').textContent = [dpi && `${dpi} DPI`, edpi && `eDPI ${edpi}`].filter(Boolean).join(' · ');
+    }
 
     document.getElementById('year').textContent = new Date().getFullYear();
 }
@@ -123,48 +145,84 @@ function renderTicker() {
     const items = [];
     CONFIG.games.forEach(game => {
         const edpi = game.settings.find(s => s.label === 'eDPI');
-        if (edpi) items.push([game.name, `eDPI ${edpi.value}`]);
+        if (edpi) items.push(`${game.name} eDPI ${edpi.value}`);
     });
-    CONFIG.specs.forEach(spec => items.push([spec.category, spec.name]));
-    CONFIG.gear.slice(0, 3).forEach(g => items.push([g.category, g.name]));
+    CONFIG.specs.forEach(spec => items.push(spec.name.replace(/^(AMD|Asus Dual|Patriot)\s+/i, '')));
+    CONFIG.gear.slice(0, 4).forEach(g => items.push(g.name));
 
-    const make = () => items.map(([key, value]) =>
-        el('span', { className: 'ticker-item' }, [el('b', { text: key }), value])
-    );
-    // Two copies for a seamless loop
+    const make = () => items.flatMap(text => [el('span', { text }), el('b', { text: '✦' })]);
     document.getElementById('tickerTrack').append(...make(), ...make());
 }
 
-// ---------- Gear & specs ----------
+// ---------- Gear ----------
 
 function renderGear() {
-    const grid = document.getElementById('gearGrid');
-    const seen = new Set();
+    const list = document.getElementById('gearGrid');
     CONFIG.gear.forEach((item, index) => {
-        // Optional item.size ('big' | 'wide'); otherwise: first item is the hero piece,
-        // keyboard, stream deck and the main (first) monitor are wide
-        const firstOfCategory = !seen.has(item.category);
-        seen.add(item.category);
-        const size = item.size ?? (index === 0 ? 'big'
-            : /KEYBOARD|STREAM/.test(item.category) || (item.category === 'MONITOR' && firstOfCategory) ? 'wide' : '');
-        grid.append(card(item.url, { className: `card gear-item tilt ${size}`, 'data-reveal-item': '' }, [
-            el('div', { className: 'label', text: item.category }),
-            el('div', { className: 'gear-media' }, [media(item.image, item.name, '')]),
-            el('div', { className: 'gear-name', text: item.name })
-        ]));
+        const tag = item.url ? 'a' : 'div';
+        const row = el(tag, linkProps(item.url, {
+            className: 'gear-row',
+            'data-preview': item.image,
+            'data-cursor': item.url ? 'Open' : null
+        }), [
+            el('span', { className: 'gr-num mono', text: pad2(index + 1) }),
+            el('span', { className: 'gr-title' }, [
+                el('img', { className: 'gr-thumb', src: item.image, alt: '', loading: 'lazy', decoding: 'async' }),
+                el('span', { text: item.name })
+            ]),
+            el('span', { className: 'gr-tag mono', text: item.category }),
+            el('span', { className: 'gr-arrow', 'aria-hidden': 'true', text: item.url ? '↘' : '·' })
+        ]);
+        list.append(el('li', { className: 'rv', style: `--d:${Math.min(index, 8) * 40}ms` }, [row]));
     });
-    document.getElementById('gearCount').textContent = `${String(CONFIG.gear.length).padStart(2, '0')} items`;
+    document.getElementById('gearCount').textContent = `· ${pad2(CONFIG.gear.length)} items`;
 }
+
+function setupGearPreview() {
+    const preview = document.getElementById('preview');
+    const img = document.getElementById('previewImg');
+    if (!FINE_POINTER) return;
+
+    let x = 0, y = 0, px = 0, py = 0, raf = 0, lastX = 0;
+    const loop = () => {
+        px += (x - px) * 0.18;
+        py += (y - py) * 0.18;
+        const rot = Math.max(-10, Math.min(10, (x - lastX) * 0.6));
+        lastX = px;
+        preview.style.setProperty('--px', `${px}px`);
+        preview.style.setProperty('--py', `${py}px`);
+        preview.style.setProperty('--rot', `${rot}deg`);
+        raf = preview.classList.contains('on') ? requestAnimationFrame(loop) : 0;
+    };
+
+    document.querySelectorAll('.gear-row[data-preview]').forEach(row => {
+        row.addEventListener('pointerenter', e => {
+            img.src = row.dataset.preview;
+            if (!preview.classList.contains('on')) { px = e.clientX; py = e.clientY; }
+            preview.classList.add('on');
+            if (!raf) raf = requestAnimationFrame(loop);
+        });
+        row.addEventListener('pointerleave', () => preview.classList.remove('on'));
+    });
+    window.addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; }, { passive: true });
+}
+
+// ---------- Specs ----------
 
 function renderSpecs() {
     const grid = document.getElementById('specsGrid');
-    CONFIG.specs.forEach(item => {
-        grid.append(card(item.url, { className: 'card spec-item', 'data-reveal-item': '' }, [
-            el('div', { className: 'spec-media' }, [media(item.image, item.name, '')]),
-            el('div', {}, [
-                el('div', { className: 'label', text: item.category }),
-                el('div', { className: 'spec-name', text: item.name })
-            ])
+    CONFIG.specs.forEach((item, index) => {
+        grid.append(el(item.url ? 'a' : 'div', linkProps(item.url, {
+            className: 'spec-tile tilt glow rv',
+            style: `--d:${index * 90}ms`
+        }), [
+            el('span', { className: 'st-symbol', 'aria-hidden': 'true', text: item.category }),
+            el('div', { className: 'st-top' }, [
+                el('span', { className: 'st-num', text: pad2(index + 1) }),
+                el('span', { className: 'st-cat mono', text: item.category })
+            ]),
+            el('div', { className: 'st-media' }, [media(item.image, item.name, '')]),
+            el('div', { className: 'st-name', text: item.name })
         ]));
     });
 }
@@ -172,7 +230,7 @@ function renderSpecs() {
 // ---------- Ranks ----------
 
 function renderRanks() {
-    const ranksGrid = document.getElementById('ranksGrid');
+    const grid = document.getElementById('ranksGrid');
     CONFIG.ranks.forEach((rank, index) => {
         const glyph = el('div', { className: 'rank-glyph', id: `rank-glyph-${index}`, text: rank.game.slice(0, 3).toUpperCase() });
         const image = el('img', {
@@ -182,13 +240,24 @@ function renderRanks() {
             src: rank.rankImage || null,
             hidden: !rank.rankImage
         });
+        const color = rank.color || RANK_COLORS[rank.type] || '#e8b65a';
 
-        ranksGrid.append(card(rank.openProfileUrl, { className: 'card rank-card', id: `rank-card-${index}`, 'data-reveal-item': '' }, [
-            el('div', { className: 'rank-top' }, [el('div', { className: 'rank-game', text: rank.game })]),
+        grid.append(el(rank.openProfileUrl ? 'a' : 'div', linkProps(rank.openProfileUrl, {
+            className: 'rank-card tilt glow rv',
+            id: `rank-card-${index}`,
+            style: `--brand:${color};--d:${index * 90}ms`,
+            'data-cursor': rank.openProfileUrl ? 'Profile' : null
+        }), [
+            el('div', { className: 'rank-top' }, [
+                el('span', { className: 'rank-game mono', text: rank.game }),
+                el('span', { className: 'rank-idx mono', text: pad2(index + 1) })
+            ]),
             el('div', { className: 'rank-media' }, [rank.rankImage ? null : glyph, image]),
-            el('div', { className: 'rank-value loading', id: `rank-value-${index}`, text: rank.rank }),
-            el('div', { className: 'label rank-label', text: rank.label }),
-            rank.peakRank ? el('div', { className: 'rank-peak', id: `rank-peak-${index}`, text: `Peak · ${rank.peakRank}` }) : null
+            el('div', { className: 'rank-value loading', id: `rank-value-${index}`, text: 'Loading' }),
+            el('div', { className: 'rank-label mono', text: rank.label }),
+            rank.peakRank ? el('div', { className: 'rank-peak', id: `rank-peak-${index}`, text: 'Peak · —' }) : null,
+            el('div', { className: 'rank-slot', id: `rank-slot-${index}` }),
+            rank.openProfileUrl ? el('span', { className: 'card-go' }, ['Open profile', arrowIcon()]) : null
         ]));
 
         if (rank.apiUrl) {
@@ -199,207 +268,6 @@ function renderRanks() {
         }
     });
 }
-
-// ---------- Game settings ----------
-
-async function copyText(value) {
-    try {
-        await navigator.clipboard.writeText(value);
-        return true;
-    } catch {
-        const area = el('textarea', { readonly: true, 'aria-hidden': 'true' });
-        area.value = value;
-        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
-        document.body.append(area);
-        area.select();
-        const ok = document.execCommand('copy');
-        area.remove();
-        return ok;
-    }
-}
-
-let toastTimer;
-function toast(message) {
-    const node = document.getElementById('toast');
-    node.textContent = message;
-    node.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove('show'), 1800);
-}
-
-function copyButton(value, what) {
-    const icon = el('i', { className: 'fa-regular fa-copy', 'aria-hidden': 'true' });
-    const text = el('span', { text: 'Copy' });
-    const button = el('button', { type: 'button', className: 'copy-button', 'aria-label': `Copy ${what}` }, [icon, text]);
-    button.addEventListener('click', async () => {
-        const ok = await copyText(value);
-        icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark';
-        text.textContent = ok ? 'Copied' : 'Failed';
-        button.classList.toggle('copied', ok);
-        if (ok) toast(`${what} copied`);
-        setTimeout(() => {
-            icon.className = 'fa-regular fa-copy';
-            text.textContent = 'Copy';
-            button.classList.remove('copied');
-        }, 1600);
-    });
-    return button;
-}
-
-function settingRow(label, value) {
-    return el('div', { className: 'setting-row' }, [
-        el('span', { className: 'setting-label', text: label }),
-        el('span', { className: 'setting-value', text: formatValue(value) })
-    ]);
-}
-
-function panel(title, children) {
-    return el('div', { className: 'card panel' }, [
-        el('div', { className: 'panel-title label', text: title }),
-        ...children
-    ]);
-}
-
-const HIGHLIGHTS = ['Sensitivity', 'DPI', 'eDPI'];
-
-// Deadlock-style crosshair drawn from config values
-function crosshairPreview(c) {
-    const scale = 2;
-    const size = 120;
-    const canvas = el('canvas', { width: size * scale, height: size * scale, style: `width:${size}px;height:${size}px` });
-    const ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
-    const cx = size / 2;
-    const cy = size / 2;
-
-    const rect = (x, y, w, h, color, alpha, border, borderAlpha) => {
-        if (border > 0 && borderAlpha > 0) {
-            ctx.fillStyle = `rgba(0,0,0,${borderAlpha / 100})`;
-            ctx.fillRect(x - border, y - border, w + border * 2, h + border * 2);
-        }
-        if (alpha > 0) {
-            ctx.fillStyle = color.replace('A', alpha / 100);
-            ctx.fillRect(x, y, w, h);
-        }
-    };
-
-    const white = 'rgba(255,255,255,A)';
-    const { lineWidth: lw = 0, lineHeight: lh = 0, lineGap: gap = 0, lineOpacity = 0, lineBorder = 0, lineBorderOpacity = 0 } = c;
-    const half = lw / 2;
-    rect(cx - half, cy - gap - lh, lw, lh, white, lineOpacity, lineBorder, lineBorderOpacity); // top
-    rect(cx - half, cy + gap, lw, lh, white, lineOpacity, lineBorder, lineBorderOpacity); // bottom
-    rect(cx - gap - lh, cy - half, lh, lw, white, lineOpacity, lineBorder, lineBorderOpacity); // left
-    rect(cx + gap, cy - half, lh, lw, white, lineOpacity, lineBorder, lineBorderOpacity); // right
-
-    const ds = c.dotSize || 0;
-    if (ds > 0) {
-        if (c.dotBorder > 0 && c.dotBorderOpacity > 0) {
-            ctx.fillStyle = `rgba(0,0,0,${c.dotBorderOpacity / 100})`;
-            ctx.beginPath();
-            ctx.arc(cx, cy, ds + c.dotBorder, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.fillStyle = `rgba(255,255,255,${(c.dotOpacity ?? 100) / 100})`;
-        ctx.beginPath();
-        ctx.arc(cx, cy, ds, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    return el('div', { className: 'crosshair-preview' }, [canvas, el('span', { className: 'label', text: 'Preview' })]);
-}
-
-function renderGames() {
-    const tabs = document.getElementById('gameTabs');
-    const container = document.getElementById('gameSettingsContainer');
-
-    CONFIG.games.forEach((game, index) => {
-        const active = index === 0;
-        const tab = el('button', {
-            type: 'button',
-            role: 'tab',
-            className: 'tab' + (active ? ' active' : ''),
-            'aria-selected': String(active),
-            'aria-controls': `game-${index}`,
-            text: game.name
-        });
-        tab.addEventListener('click', () => switchGame(index));
-        tabs.append(tab);
-
-        const highlights = game.settings.filter(s => HIGHLIGHTS.includes(s.label));
-        const codes = game.settings.filter(s => s.copy);
-        const rest = game.settings.filter(s => !HIGHLIGHTS.includes(s.label) && !s.copy);
-
-        const left = panel('Mouse & Display', [
-            highlights.length ? el('div', { className: 'highlight-grid' }, highlights.map(s =>
-                el('div', { className: 'highlight' }, [
-                    el('div', { className: 'label', text: s.label }),
-                    el('strong', { text: s.value })
-                ])
-            )) : null,
-            ...rest.map(s => settingRow(s.label, s.value)),
-            ...codes.map(s => el('div', { className: 'code-block' }, [
-                el('div', { className: 'code-head' }, [
-                    el('span', { className: 'label', text: s.label }),
-                    copyButton(String(s.value), `${game.name} ${s.label.toLowerCase()}`)
-                ]),
-                el('div', { className: 'code-value', text: s.value })
-            ]))
-        ]);
-
-        const right = [];
-        if (game.crosshair) {
-            right.push(panel('Crosshair', [
-                crosshairPreview(game.crosshair),
-                el('div', { className: 'rows-2' }, Object.entries(game.crosshair).map(([k, v]) => settingRow(camelToTitle(k), v)))
-            ]));
-        }
-        if (game.videoSettings) {
-            right.push(panel('Video', Object.entries(game.videoSettings).map(([k, v]) => settingRow(camelToTitle(k), v))));
-        }
-        if (game.gameSettings) {
-            right.push(panel('Game', Object.entries(game.gameSettings).map(([k, v]) => settingRow(camelToTitle(k), v))));
-        }
-
-        container.append(el('div', {
-            className: 'game-panel' + (active ? ' active' : ''),
-            id: `game-${index}`,
-            role: 'tabpanel'
-        }, [left, el('div', { style: 'display:grid;gap:16px' }, right)]));
-    });
-
-    requestAnimationFrame(() => moveIndicator(0));
-    window.addEventListener('resize', () => {
-        const current = [...document.querySelectorAll('.tab')].findIndex(t => t.classList.contains('active'));
-        moveIndicator(current);
-    });
-    document.fonts?.ready.then(() => moveIndicator(0));
-}
-
-function moveIndicator(index) {
-    const tab = document.querySelectorAll('.tab')[index];
-    const indicator = document.getElementById('tabsIndicator');
-    if (!tab) return;
-    indicator.style.width = `${tab.offsetWidth}px`;
-    indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
-}
-
-function switchGame(index) {
-    document.querySelectorAll('.tab').forEach((tab, i) => {
-        tab.classList.toggle('active', i === index);
-        tab.setAttribute('aria-selected', String(i === index));
-    });
-    moveIndicator(index);
-    document.querySelectorAll('.game-panel').forEach((p, i) => {
-        p.classList.toggle('active', i === index);
-        if (i === index && Motion) {
-            Motion.animate(p.querySelectorAll('.panel, .setting-row, .highlight'),
-                { opacity: [0, 1], y: [12, 0] },
-                { duration: 0.45, delay: Motion.stagger(0.015), ease: [0.22, 1, 0.36, 1] });
-        }
-    });
-}
-
-// ---------- Rank data ----------
 
 const pendingRequests = new Map();
 
@@ -418,39 +286,44 @@ function fetchJson(url) {
 
 // rows: [[[label, value], ...], 'Divider title', [[label, value], ...]]
 function setStats(rankIndex, rows) {
-    const rankCard = document.getElementById(`rank-card-${rankIndex}`);
-    if (!rankCard) return;
-    rankCard.querySelector('.rank-stats')?.remove();
-    const stats = el('div', { className: 'rank-stats' }, rows.map(row => {
-        if (typeof row === 'string') return el('div', { className: 'rank-stats-divider', text: row });
-        return el('div', { className: 'rank-stats-row' }, row.map(([label, value]) =>
+    const slot = document.getElementById(`rank-slot-${rankIndex}`);
+    if (!slot) return;
+    const stats = el('div', { className: 'rank-stats' }, rows.map((row, i) => {
+        if (typeof row === 'string') return el('div', { className: 'rank-stats-divider', text: row, style: `--i:${i}` });
+        return el('div', { className: 'rank-stats-row', style: `--i:${i}` }, row.map(([label, value]) =>
             el('div', { className: 'rank-stat' }, [el('span', { text: label }), el('strong', { text: String(value) })])
         ));
     }));
-    rankCard.querySelector('.card-arrow')?.before(stats) ?? rankCard.append(stats);
-    if (Motion) Motion.animate(stats.children, { opacity: [0, 1], y: [8, 0] }, { delay: Motion.stagger(0.06), duration: 0.5 });
+    slot.replaceChildren(stats);
 }
 
-// Count up numbers ("2.15", "Level 10") when Motion is available
-function setRankValue(rankIndex, text, { error = false } = {}) {
-    const node = document.getElementById(`rank-value-${rankIndex}`);
-    if (!node) return;
-    node.classList.remove('loading');
-    node.classList.toggle('error', error);
-
+function countUp(node, text) {
     const match = /^(.*?)(-?\d+(?:\.\d+)?)(.*)$/.exec(text);
-    if (!Motion || !match || node.dataset.counted === text) {
+    if (REDUCED_MOTION || !match || node.dataset.counted === text) {
         node.textContent = text;
         return;
     }
     node.dataset.counted = text;
     const [, before, num, after] = match;
+    const target = parseFloat(num);
     const decimals = (num.split('.')[1] || '').length;
-    Motion.animate(0, parseFloat(num), {
-        duration: 1.2,
-        ease: [0.22, 1, 0.36, 1],
-        onUpdate: v => { node.textContent = `${before}${v.toFixed(decimals)}${after}`; }
-    });
+    const start = performance.now();
+    const duration = 1200;
+    const tick = now => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 4);
+        node.textContent = `${before}${(target * eased).toFixed(decimals)}${after}`;
+        if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+}
+
+function setRankValue(rankIndex, text, { error = false } = {}) {
+    const node = document.getElementById(`rank-value-${rankIndex}`);
+    if (!node) return;
+    node.classList.remove('loading');
+    node.classList.toggle('error', error);
+    countUp(node, text);
 }
 
 function setRankImage(rankIndex, src) {
@@ -459,7 +332,7 @@ function setRankImage(rankIndex, src) {
     img.onload = () => {
         document.getElementById(`rank-glyph-${rankIndex}`)?.remove();
         img.hidden = false;
-        if (Motion) Motion.animate(img, { opacity: [0, 1], scale: [0.6, 1] }, { type: 'spring', bounce: 0.45 });
+        img.classList.add('pop');
     };
     img.src = src;
 }
@@ -476,13 +349,11 @@ function setGlyph(rankIndex, text, color) {
     const glyph = document.getElementById(`rank-glyph-${rankIndex}`);
     if (!glyph) return;
     glyph.textContent = text;
+    glyph.classList.add('round', 'pop');
     if (color) {
         glyph.style.color = color;
         glyph.style.borderColor = color;
         glyph.style.background = `radial-gradient(circle at 30% 20%, ${color}44, ${color}0a)`;
-        glyph.style.borderRadius = '50%';
-        glyph.style.borderWidth = '3px';
-        glyph.style.fontSize = '32px';
     }
 }
 
@@ -542,50 +413,310 @@ async function fetchRankData(apiUrl, rankIndex) {
     }
 }
 
+// ---------- Game settings ----------
+
+async function copyText(value) {
+    try {
+        await navigator.clipboard.writeText(value);
+        return true;
+    } catch {
+        const area = el('textarea', { readonly: true, 'aria-hidden': 'true' });
+        area.value = value;
+        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        return ok;
+    }
+}
+
+let toastTimer;
+function toast(message) {
+    const node = document.getElementById('toast');
+    node.textContent = message;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove('show'), 1800);
+}
+
+function copyButton(value, what) {
+    const icon = el('i', { className: 'fa-regular fa-copy', 'aria-hidden': 'true' });
+    const text = el('span', { text: 'Copy' });
+    const button = el('button', { type: 'button', className: 'copy-button', 'aria-label': `Copy ${what}`, 'data-cursor': 'Copy' }, [icon, text]);
+    button.addEventListener('click', async () => {
+        const ok = await copyText(value);
+        icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark';
+        text.textContent = ok ? 'Copied' : 'Failed';
+        button.classList.toggle('copied', ok);
+        if (ok) toast(`${what} copied`);
+        setTimeout(() => {
+            icon.className = 'fa-regular fa-copy';
+            text.textContent = 'Copy';
+            button.classList.remove('copied');
+        }, 1600);
+    });
+    return button;
+}
+
+function settingRow(label, value) {
+    return el('div', { className: 'setting-row' }, [
+        el('span', { className: 'setting-label', text: label }),
+        el('span', { className: 'setting-value', text: formatValue(value) })
+    ]);
+}
+
+function panel(title, children) {
+    return el('div', { className: 'panel' }, [
+        el('div', { className: 'panel-title label mono', text: title }),
+        ...children
+    ]);
+}
+
+const HIGHLIGHTS = ['Sensitivity', 'DPI', 'eDPI'];
+
+// Deadlock-style crosshair drawn from config values
+function crosshairPreview(c) {
+    const scale = 2;
+    const size = 140;
+    const canvas = el('canvas', { width: size * scale, height: size * scale, style: `width:${size}px;height:${size}px` });
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    const cx = size / 2;
+    const cy = size / 2;
+
+    const rect = (x, y, w, h, alpha, border, borderAlpha) => {
+        if (border > 0 && borderAlpha > 0) {
+            ctx.fillStyle = `rgba(0,0,0,${borderAlpha / 100})`;
+            ctx.fillRect(x - border, y - border, w + border * 2, h + border * 2);
+        }
+        if (alpha > 0) {
+            ctx.fillStyle = `rgba(255,255,255,${alpha / 100})`;
+            ctx.fillRect(x, y, w, h);
+        }
+    };
+
+    const { lineWidth: lw = 0, lineHeight: lh = 0, lineGap: gap = 0, lineOpacity = 0, lineBorder = 0, lineBorderOpacity = 0 } = c;
+    const half = lw / 2;
+    rect(cx - half, cy - gap - lh, lw, lh, lineOpacity, lineBorder, lineBorderOpacity);
+    rect(cx - half, cy + gap, lw, lh, lineOpacity, lineBorder, lineBorderOpacity);
+    rect(cx - gap - lh, cy - half, lh, lw, lineOpacity, lineBorder, lineBorderOpacity);
+    rect(cx + gap, cy - half, lh, lw, lineOpacity, lineBorder, lineBorderOpacity);
+
+    const ds = c.dotSize || 0;
+    if (ds > 0) {
+        if (c.dotBorder > 0 && c.dotBorderOpacity > 0) {
+            ctx.fillStyle = `rgba(0,0,0,${c.dotBorderOpacity / 100})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, ds + c.dotBorder, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = `rgba(255,255,255,${(c.dotOpacity ?? 100) / 100})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ds, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    return el('div', { className: 'crosshair-preview' }, [canvas, el('span', { className: 'mono', text: 'Preview' })]);
+}
+
+function renderGames() {
+    const tabs = document.getElementById('gameTabs');
+    const container = document.getElementById('gameSettingsContainer');
+
+    CONFIG.games.forEach((game, index) => {
+        const active = index === 0;
+        const tab = el('button', {
+            type: 'button',
+            role: 'tab',
+            id: `tab-${index}`,
+            className: 'tab' + (active ? ' active' : ''),
+            'aria-selected': String(active),
+            'aria-controls': `game-${index}`,
+            tabindex: active ? '0' : '-1',
+            text: game.name
+        });
+        tab.addEventListener('click', () => switchGame(index));
+        tabs.append(tab);
+
+        const highlights = HIGHLIGHTS.map(h => game.settings.find(s => s.label === h)).filter(Boolean);
+        const codes = game.settings.filter(s => s.copy);
+        const rest = game.settings.filter(s => !HIGHLIGHTS.includes(s.label) && !s.copy);
+
+        const bigStats = highlights.length ? el('div', { className: 'big-stats' }, highlights.map(s =>
+            el('div', { className: 'big-stat' }, [
+                el('span', { className: 'label mono', text: s.label }),
+                el('strong', { text: s.value })
+            ])
+        )) : null;
+
+        const left = panel('Mouse & display', [
+            ...rest.map(s => settingRow(s.label, s.value)),
+            ...codes.map(s => el('div', { className: 'code-block' }, [
+                el('div', { className: 'code-head' }, [
+                    el('span', { className: 'label mono', text: s.label }),
+                    copyButton(String(s.value), `${game.name} ${s.label.toLowerCase()}`)
+                ]),
+                el('div', { className: 'code-value', text: s.value })
+            ]))
+        ]);
+
+        const right = [];
+        if (game.crosshair) {
+            right.push(panel('Crosshair', [
+                crosshairPreview(game.crosshair),
+                el('div', { className: 'rows-2' }, Object.entries(game.crosshair).map(([k, v]) => settingRow(camelToTitle(k), v)))
+            ]));
+        }
+        if (game.videoSettings) {
+            right.push(panel('Video', Object.entries(game.videoSettings).map(([k, v]) => settingRow(camelToTitle(k), v))));
+        }
+        if (game.gameSettings) {
+            right.push(panel('Game', Object.entries(game.gameSettings).map(([k, v]) => settingRow(camelToTitle(k), v))));
+        }
+
+        container.append(el('div', {
+            className: 'game-panel' + (active ? ' active' : ''),
+            id: `game-${index}`,
+            role: 'tabpanel',
+            'aria-labelledby': `tab-${index}`
+        }, [
+            bigStats,
+            el('div', { className: 'panels' }, [left, right.length ? el('div', { className: 'panel-col' }, right) : null])
+        ]));
+    });
+
+    // Arrow keys move between tabs
+    tabs.addEventListener('keydown', e => {
+        const all = [...tabs.querySelectorAll('.tab')];
+        const current = all.findIndex(t => t.classList.contains('active'));
+        const next = e.key === 'ArrowRight' ? current + 1 : e.key === 'ArrowLeft' ? current - 1 : null;
+        if (next === null) return;
+        const i = (next + all.length) % all.length;
+        switchGame(i);
+        all[i].focus();
+    });
+
+    requestAnimationFrame(() => moveIndicator(0));
+    window.addEventListener('resize', () => {
+        const current = [...document.querySelectorAll('.tab')].findIndex(t => t.classList.contains('active'));
+        moveIndicator(current);
+    });
+    document.fonts?.ready.then(() => {
+        const current = [...document.querySelectorAll('.tab')].findIndex(t => t.classList.contains('active'));
+        moveIndicator(current);
+    });
+}
+
+function moveIndicator(index) {
+    const tab = document.querySelectorAll('.tab')[index];
+    const indicator = document.getElementById('tabsIndicator');
+    if (!tab) return;
+    indicator.style.width = `${tab.offsetWidth}px`;
+    indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+}
+
+function switchGame(index) {
+    document.querySelectorAll('.tab').forEach((tab, i) => {
+        tab.classList.toggle('active', i === index);
+        tab.setAttribute('aria-selected', String(i === index));
+        tab.setAttribute('tabindex', i === index ? '0' : '-1');
+    });
+    moveIndicator(index);
+    document.querySelectorAll('.game-panel').forEach((p, i) => p.classList.toggle('active', i === index));
+}
+
 // ---------- Interactions ----------
 
-function setupPointerEffects() {
-    const cursor = document.getElementById('bgCursor');
-    const fine = window.matchMedia('(pointer: fine)').matches;
+function setupCursor() {
+    if (!FINE_POINTER || REDUCED_MOTION) return;
+    const cursor = document.getElementById('cursor');
+    const dot = cursor.querySelector('.cursor-dot');
+    const ring = cursor.querySelector('.cursor-ring');
+    const label = document.getElementById('cursorLabel');
+    document.documentElement.classList.add('has-cursor');
 
+    let x = -100, y = -100, rx = -100, ry = -100;
     window.addEventListener('pointermove', e => {
-        if (fine) {
-            cursor.style.opacity = '1';
-            cursor.style.translate = `${e.clientX}px ${e.clientY}px`;
-        }
-        const target = e.target.closest?.('.card');
-        if (!target) return;
-        const r = target.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        target.style.setProperty('--mx', `${x}px`);
-        target.style.setProperty('--my', `${y}px`);
-        if (fine && !REDUCED_MOTION && target.classList.contains('tilt')) {
-            const rx = ((y / r.height) - 0.5) * -6;
-            const ry = ((x / r.width) - 0.5) * 6;
-            target.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-        }
+        x = e.clientX;
+        y = e.clientY;
+        dot.style.setProperty('--x', `${x}px`);
+        dot.style.setProperty('--y', `${y}px`);
     }, { passive: true });
+    const loop = () => {
+        rx += (x - rx) * 0.2;
+        ry += (y - ry) * 0.2;
+        ring.style.setProperty('--x', `${rx}px`);
+        ring.style.setProperty('--y', `${ry}px`);
+        requestAnimationFrame(loop);
+    };
+    loop();
 
-    document.addEventListener('pointerout', e => {
-        const target = e.target.closest?.('.tilt');
-        if (target && !target.contains(e.relatedTarget)) target.style.transform = '';
+    document.addEventListener('pointerover', e => {
+        const target = e.target.closest('a, button, [data-cursor]');
+        const text = target?.dataset.cursor;
+        cursor.classList.toggle('is-hover', Boolean(target) && !text);
+        cursor.classList.toggle('is-label', Boolean(text));
+        label.textContent = text || '';
+    });
+    window.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
+    window.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
+    document.addEventListener('pointerleave', () => cursor.classList.remove('is-hover', 'is-label'));
+}
+
+function setupTilt() {
+    if (!FINE_POINTER || REDUCED_MOTION) return;
+    document.querySelectorAll('.tilt, .glow').forEach(card => {
+        card.addEventListener('pointermove', e => {
+            const r = card.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width;
+            const py = (e.clientY - r.top) / r.height;
+            card.style.setProperty('--mx', `${px * 100}%`);
+            card.style.setProperty('--my', `${py * 100}%`);
+            if (card.classList.contains('tilt')) {
+                card.classList.add('tilting');
+                card.style.setProperty('--rx', `${(py - 0.5) * -7}deg`);
+                card.style.setProperty('--ry', `${(px - 0.5) * 7}deg`);
+            }
+        });
+        card.addEventListener('pointerleave', () => {
+            card.classList.remove('tilting');
+            card.style.setProperty('--rx', '0deg');
+            card.style.setProperty('--ry', '0deg');
+        });
+    });
+}
+
+function setupMagnetic() {
+    if (!FINE_POINTER || REDUCED_MOTION) return;
+    document.querySelectorAll('.magnetic').forEach(node => {
+        node.style.transition = 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s, border-color 0.35s, background 0.3s';
+        node.addEventListener('pointermove', e => {
+            const r = node.getBoundingClientRect();
+            const dx = e.clientX - (r.left + r.width / 2);
+            const dy = e.clientY - (r.top + r.height / 2);
+            node.style.transform = `translate(${dx * 0.25}px, ${dy * 0.35}px)`;
+        });
+        node.addEventListener('pointerleave', () => { node.style.transform = ''; });
     });
 }
 
 function setupScroll() {
-    const nav = document.getElementById('nav');
+    const header = document.getElementById('siteHeader');
     const progress = document.getElementById('scrollProgress');
+    let lastY = scrollY;
     const update = () => {
         const max = document.documentElement.scrollHeight - innerHeight;
         progress.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-        nav.classList.toggle('scrolled', scrollY > 30);
+        header.classList.toggle('scrolled', scrollY > 30);
+        header.classList.toggle('hidden', scrollY > 400 && scrollY > lastY + 2);
+        if (scrollY < lastY - 2 || scrollY <= 400) header.classList.remove('hidden');
+        lastY = scrollY;
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
 
-    // Highlight current section in nav
-    const links = document.querySelectorAll('.nav-links a');
+    const links = document.querySelectorAll('.nav a');
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
@@ -598,46 +729,69 @@ function setupScroll() {
     }, { passive: true });
 }
 
-// ---------- Motion ----------
-
-function setupMotion() {
-    if (!Motion) return;
-    const { animate, inView, stagger } = Motion;
-    const ease = [0.22, 1, 0.36, 1];
-
-    // Hero intro
-    animate('.hero-avatar', { opacity: [0, 1], scale: [0.6, 1] }, { type: 'spring', bounce: 0.4, duration: 0.9 });
-    animate('.hero-kicker', { opacity: [0, 1], y: [16, 0] }, { delay: 0.15, duration: 0.7, ease });
-    animate('.hero-title .char',
-        { y: ['110%', '0%'], opacity: [0, 1], rotate: [8, 0] },
-        { delay: stagger(0.05, { startDelay: 0.25 }), duration: 0.9, ease });
-    animate('.hero-sub', { opacity: [0, 1], y: [16, 0] }, { delay: 0.7, duration: 0.7, ease });
-    animate('.socials', { opacity: [0, 1] }, { delay: 0.85, duration: 0.4 });
-    animate('.social', { opacity: [0, 1], y: [14, 0], scale: [0.9, 1] }, { delay: stagger(0.06, { startDelay: 0.85 }), duration: 0.6, ease });
-    animate('.hero-scroll', { opacity: [0, 1] }, { delay: 1.4, duration: 0.8 });
-    animate('.nav', { opacity: [0, 1], y: [-20, 0] }, { delay: 0.2, duration: 0.8, ease });
-
-    // Letters jump on hover
-    document.querySelectorAll('.hero-title .char').forEach(ch => {
-        ch.addEventListener('pointerenter', () => {
-            animate(ch, { y: [0, -18, 0], rotate: [0, -6, 0] }, { duration: 0.6, ease: 'easeOut' });
+function setupReveal() {
+    const nodes = document.querySelectorAll('.rv');
+    if (REDUCED_MOTION || !('IntersectionObserver' in window)) {
+        nodes.forEach(n => n.classList.add('in'));
+        return;
+    }
+    const io = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
         });
-    });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    nodes.forEach(n => io.observe(n));
+}
 
-    // Section headers
-    inView('.section-head', head => {
-        animate(head, { opacity: [0, 1], y: [24, 0] }, { duration: 0.8, ease });
-    }, { margin: '0px 0px -10% 0px' });
+function setupClockAndRole() {
+    const time = document.getElementById('localTime');
+    const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vilnius' });
+    const tick = () => { time.textContent = fmt.format(new Date()); };
+    tick();
+    setInterval(tick, 15000);
 
-    // Cards stagger in per grid
-    document.querySelectorAll('#ranksGrid, #gearGrid, #specsGrid, #gameSettingsContainer').forEach(grid => {
-        const items = grid.querySelectorAll('[data-reveal-item], .game-panel.active .panel');
-        items.forEach(i => { i.style.opacity = '0'; });
-        inView(grid, () => {
-            animate(items, { opacity: [0, 1], y: [40, 0], scale: [0.97, 1] },
-                { delay: stagger(0.06), duration: 0.8, ease });
-        }, { margin: '0px 0px -10% 0px' });
-    });
+    const role = document.getElementById('roleWord');
+    const words = ['fragger', 'streamer', 'entry', 'lurker', 'builder'];
+    let i = 0;
+    if (REDUCED_MOTION) return;
+    setInterval(() => {
+        role.classList.add('swap');
+        setTimeout(() => {
+            i = (i + 1) % words.length;
+            role.textContent = words[i];
+            role.classList.remove('swap');
+        }, 300);
+    }, 2600);
+}
+
+function runIntro() {
+    const intro = document.getElementById('intro');
+    const ready = () => document.body.classList.add('is-ready');
+    if (document.documentElement.classList.contains('intro-seen')) {
+        requestAnimationFrame(ready);
+        return;
+    }
+    const number = document.getElementById('introNumber');
+    const bar = document.getElementById('introBar');
+    const word = document.getElementById('introWord');
+    const words = ['Calibrating', 'Loading gear', 'Fetching ranks', 'Ready'];
+    const duration = 1500;
+    const start = performance.now();
+    const tick = now => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        number.textContent = pad2(Math.round(eased * 79));
+        bar.style.transform = `scaleX(${eased})`;
+        word.textContent = words[Math.min(words.length - 1, Math.floor(t * words.length))];
+        if (t < 1) return requestAnimationFrame(tick);
+        setTimeout(() => {
+            intro.classList.add('done');
+            setTimeout(ready, 250);
+        }, 220);
+    };
+    requestAnimationFrame(tick);
 }
 
 // ---------- Start ----------
@@ -648,6 +802,11 @@ renderRanks();
 renderGear();
 renderSpecs();
 renderGames();
-setupPointerEffects();
+setupCursor();
+setupTilt();
+setupMagnetic();
+setupGearPreview();
 setupScroll();
-setupMotion();
+setupReveal();
+setupClockAndRole();
+runIntro();

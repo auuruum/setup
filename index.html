@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AUURUUM · Setup</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>auuruum — Setup · Gear, ranks &amp; settings</title>
     <meta name="description" content="AUURUUM's gaming setup, PC specs, live CS2 / Faceit / Valorant / Deadlock ranks, sensitivity and crosshair settings.">
-    <meta name="theme-color" content="#0a0a0c">
+    <meta name="theme-color" content="#08070a">
     <link rel="canonical" href="https://auuruum.dev/setup/">
     <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -23,115 +23,159 @@
     <meta name="twitter:description" content="Gear, PC specs, live ranks, sensitivity and crosshair codes for CS2, Valorant and Deadlock.">
     <meta name="twitter:image" content="https://auuruum.dev/setup/assets/profile.png">
 
+    <script>
+        // Decide before first paint so returning visitors never see the intro flash.
+        try {
+            const key = 'auuruum-setup-intro-seen';
+            if (sessionStorage.getItem(key) === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.documentElement.classList.add('intro-seen');
+            } else {
+                sessionStorage.setItem(key, '1');
+            }
+        } catch { /* intro still works without storage */ }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Fraunces:ital,opsz,wght@1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- Ambient background -->
-    <div class="bg" aria-hidden="true">
-        <div class="bg-grid"></div>
-        <div class="bg-orb bg-orb--a"></div>
-        <div class="bg-orb bg-orb--b"></div>
-        <div class="bg-cursor" id="bgCursor"></div>
-        <div class="bg-noise"></div>
+    <a class="skip-link" href="#ranks">Skip to ranks</a>
+
+    <!-- Intro -->
+    <div class="intro" id="intro" aria-hidden="true">
+        <div class="intro-tile">
+            <span class="intro-number" id="introNumber">00</span>
+            <span class="intro-symbol">Au</span>
+            <span class="intro-name">loadout</span>
+            <span class="intro-mass">400 dpi</span>
+        </div>
+        <div class="intro-bar"><span id="introBar"></span></div>
+        <p class="intro-caption"><span>Setup</span><span id="introWord">Calibrating</span></p>
     </div>
 
+    <div class="grain" aria-hidden="true"></div>
+    <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-ring"><b id="cursorLabel"></b></span></div>
+    <div class="preview" id="preview" aria-hidden="true"><div class="preview-inner"><img alt="" id="previewImg"></div></div>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-    <header class="nav" id="nav">
-        <a class="nav-logo" href="#top" aria-label="Back to top">
-            <img src="assets/icons/favicon.svg" alt="" width="28" height="28">
-            <span id="navName">AUURUUM</span>
+    <header class="site-header" id="siteHeader">
+        <a class="logo" href="#top" aria-label="Back to top">
+            <span class="logo-tile"><sup>79</sup>Au</span>
+            <span class="logo-word" id="navName">auuruum</span>
         </a>
-        <nav class="nav-links" aria-label="Sections">
-            <a href="#ranks" data-section="ranks">Ranks</a>
-            <a href="#gear" data-section="gear">Gear</a>
-            <a href="#pc" data-section="pc">PC</a>
-            <a href="#settings" data-section="settings">Settings</a>
+        <nav class="nav" aria-label="Sections">
+            <a href="#ranks" data-section="ranks"><span>Ranks</span></a>
+            <a href="#gear" data-section="gear"><span>Gear</span></a>
+            <a href="#pc" data-section="pc"><span>PC</span></a>
+            <a href="#settings" data-section="settings"><span>Settings</span></a>
         </nav>
+        <a class="nav-cta magnetic" id="portfolioLink" href="https://auuruum.me/" target="_blank" rel="noopener noreferrer" data-cursor="Visit">
+            <span>Portfolio</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </a>
     </header>
 
     <main id="top">
-        <!-- HERO -->
-        <section class="hero">
-            <div class="hero-avatar" data-reveal>
-                <div class="hero-avatar-ring"></div>
-                <img id="profileImage" src="assets/profile.png" alt="Profile" width="160" height="160" fetchpriority="high">
-                <span class="hero-status" title="Online"><span></span></span>
+        <!-- ============ HERO ============ -->
+        <section class="hero" aria-labelledby="heroTitle">
+            <div class="hero-glow" aria-hidden="true"></div>
+            <div class="hero-content">
+                <div class="hero-top">
+                    <div class="avatar-card tilt" aria-hidden="true">
+                        <span class="ac-number">79</span>
+                        <img id="profileImage" src="assets/profile.png" alt="" width="168" height="168" fetchpriority="high">
+                        <span class="ac-name" id="avatarName">auuruum</span>
+                        <span class="ac-status"><i></i>online</span>
+                    </div>
+                    <div class="hero-intro rv">
+                        <p class="kicker"><span class="live-dot"></span> Setup · Loadout ’26</p>
+                        <p class="hero-lede">
+                            The <em>gear</em>, the specs, <em>live ranks</em> and every setting I play with —
+                            copy them and go.
+                        </p>
+                        <div class="socials" id="socialLinks"></div>
+                    </div>
+                </div>
+
+                <h1 class="wordmark" id="heroTitle" aria-label="Setup">
+                    <span class="wm-row" aria-hidden="true"><span class="wm-l" style="--i:0">s</span><span class="wm-l" style="--i:1">e</span><span class="wm-l" style="--i:2">t</span><span class="wm-l wm-gold" style="--i:3">u</span><span class="wm-l" style="--i:4">p</span><span class="wm-l wm-dot" style="--i:5">.</span></span>
+                </h1>
+
+                <div class="hero-meta">
+                    <p><img id="profileFlag" class="hero-flag" src="assets/flags/lithuania.svg" alt=""> <span id="location">Lithuania</span> · <span class="role" id="roleWord">fragger</span></p>
+                    <p class="mono" id="heroDpi">400 DPI · eDPI 500</p>
+                    <p class="mono"><span id="localTime">--:--</span> local</p>
+                    <a class="scroll-cue mono" href="#ranks"><span>Scroll</span><i></i></a>
+                </div>
             </div>
-
-            <p class="hero-kicker" data-reveal>
-                <img id="profileFlag" class="hero-flag" src="assets/flags/lithuania.svg" alt="">
-                <span id="location">Lithuania</span>
-                <span class="dot-sep"></span>
-                <span>FPS player &amp; streamer</span>
-            </p>
-
-            <h1 class="hero-title" id="username" aria-label="AUURUUM">AUURUUM</h1>
-
-            <p class="hero-sub" data-reveal>Gear, specs, live ranks and every setting I play with — copy them and go.</p>
-
-            <div class="socials" id="socialLinks" data-reveal></div>
-
-            <a class="hero-scroll" href="#ranks" aria-label="Scroll down" data-reveal>
-                <span></span>
-            </a>
         </section>
 
-        <!-- TICKER -->
+        <!-- ============ TICKER ============ -->
         <div class="ticker" aria-hidden="true">
             <div class="ticker-track" id="tickerTrack"></div>
         </div>
 
-        <!-- RANKS -->
-        <section class="section" id="ranks">
-            <div class="section-head" data-reveal>
-                <span class="section-index">01</span>
-                <h2>Ranks</h2>
-                <span class="live-pill"><span class="live-dot"></span>Live</span>
+        <!-- ============ RANKS ============ -->
+        <section class="section" id="ranks" aria-labelledby="ranksTitle">
+            <span class="section-num" aria-hidden="true">01</span>
+            <div class="section-head rv">
+                <p class="label mono">(01) — Ranks <span class="live-pill"><span class="live-dot"></span>Live</span></p>
+                <h2 id="ranksTitle">Where I <em>stand</em> right now.</h2>
+                <p class="section-note">Pulled live from Leetify, the Deadlock API and my own Valorant proxy every time you open the page.</p>
             </div>
             <div class="ranks-grid" id="ranksGrid"></div>
         </section>
 
-        <!-- GEAR -->
-        <section class="section" id="gear">
-            <div class="section-head" data-reveal>
-                <span class="section-index">02</span>
-                <h2>Gear</h2>
-                <span class="section-note" id="gearCount"></span>
+        <!-- ============ GEAR ============ -->
+        <section class="section" id="gear" aria-labelledby="gearTitle">
+            <span class="section-num" aria-hidden="true">02</span>
+            <div class="section-head rv">
+                <p class="label mono">(02) — Gear <span class="muted" id="gearCount"></span></p>
+                <h2 id="gearTitle">Everything on <em>the desk</em>.</h2>
+                <p class="section-note">Hover a row to see it. Click to open the product page.</p>
             </div>
-            <div class="bento" id="gearGrid"></div>
+            <ol class="gear-list" id="gearGrid"></ol>
         </section>
 
-        <!-- PC -->
-        <section class="section" id="pc">
-            <div class="section-head" data-reveal>
-                <span class="section-index">03</span>
-                <h2>PC Specs</h2>
+        <!-- ============ PC ============ -->
+        <section class="section" id="pc" aria-labelledby="pcTitle">
+            <span class="section-num" aria-hidden="true">03</span>
+            <div class="section-head rv">
+                <p class="label mono">(03) — PC</p>
+                <h2 id="pcTitle">Under the <em>hood</em>.</h2>
             </div>
             <div class="specs" id="specsGrid"></div>
         </section>
 
-        <!-- SETTINGS -->
-        <section class="section" id="settings">
-            <div class="section-head" data-reveal>
-                <span class="section-index">04</span>
-                <h2>Game Settings</h2>
+        <!-- ============ SETTINGS ============ -->
+        <section class="section" id="settings" aria-labelledby="settingsTitle">
+            <span class="section-num" aria-hidden="true">04</span>
+            <div class="section-head rv">
+                <p class="label mono">(04) — Settings</p>
+                <h2 id="settingsTitle">Copy my <em>settings</em>.</h2>
             </div>
-            <div class="tabs" id="gameTabs" role="tablist">
+            <div class="tabs" id="gameTabs" role="tablist" aria-label="Games">
                 <span class="tabs-indicator" id="tabsIndicator"></span>
             </div>
             <div id="gameSettingsContainer"></div>
         </section>
+
+        <!-- ============ OUTRO ============ -->
+        <section class="outro" aria-labelledby="outroTitle">
+            <p class="label mono">(05) — Find me</p>
+            <h2 id="outroTitle" class="outro-title">See you <em>in game</em>.</h2>
+            <ol class="outro-list" id="outroLinks"></ol>
+        </section>
     </main>
 
     <footer class="footer">
-        <span>© <span id="year"></span> AUURUUM</span>
-        <a href="#top">Back to top <i class="fa-solid fa-arrow-up"></i></a>
+        <span class="mono">© <span id="year"></span> auuruum</span>
+        <span class="mono footer-mid">Au · 79 · 196.967</span>
+        <a class="mono" href="#top">Back to top ↑</a>
     </footer>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
